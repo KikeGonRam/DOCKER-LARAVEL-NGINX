@@ -2,10 +2,9 @@
 
 namespace Database\Seeders;
 
-
-use Illuminate\Database\Seeder;
 use App\Models\Usuario;
 use Faker\Factory as Faker;
+use Illuminate\Database\Seeder;
 
 class UsuarioSeeder extends Seeder
 {
