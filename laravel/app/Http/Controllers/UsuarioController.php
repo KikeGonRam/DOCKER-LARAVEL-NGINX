@@ -17,16 +17,16 @@ class UsuarioController extends Controller
 
         if ($request->filled('search')) {
             $search = $request->input('search');
-            $query->where(function($q) use ($search) {
+            $query->where(function ($q) use ($search) {
                 $q->where('nombre', 'like', "%{$search}%")
-                ->orWhere('apellido_paterno', 'like', "%{$search}%")
-                ->orWhere('apellido_materno', 'like', "%{$search}%");
+                    ->orWhere('apellido_paterno', 'like', "%{$search}%")
+                    ->orWhere('apellido_materno', 'like', "%{$search}%");
             });
         }
 
         $usuarios = $query->orderBy('created_at', 'desc')->paginate(5);
         $usuarios->appends($request->only('search'));
-        
+
         return view('usuarios.index', compact('usuarios'));
     }
 
@@ -58,6 +58,7 @@ class UsuarioController extends Controller
             $data['foto'] = null; // Se usará la imagen por defecto en el modelo
         }
         Usuario::create($data);
+
         return redirect()->route('usuarios.index')->with('success', 'Usuario creado correctamente');
     }
 
@@ -95,6 +96,7 @@ class UsuarioController extends Controller
             $data['foto'] = $request->file('foto')->store('fotos', 'public');
         }
         $usuario->update($data);
+
         return redirect()->route('usuarios.index')->with('success', 'Usuario actualizado correctamente');
     }
 
@@ -107,6 +109,7 @@ class UsuarioController extends Controller
             Storage::disk('public')->delete($usuario->foto);
         }
         $usuario->delete();
+
         return redirect()->route('usuarios.index')->with('success', 'Usuario eliminado correctamente');
     }
 }

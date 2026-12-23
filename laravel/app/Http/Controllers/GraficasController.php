@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Usuario;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class GraficasController extends Controller
@@ -19,7 +17,7 @@ class GraficasController extends Controller
             '36-50' => 0,
             '51+' => 0,
         ];
-        $result = DB::select(<<<SQL
+        $result = DB::select(<<<'SQL'
             SELECT
                 SUM(CASE WHEN TIMESTAMPDIFF(YEAR, fecha_nacimiento, CURDATE()) <= 10 THEN 1 ELSE 0 END) as r0_10,
                 SUM(CASE WHEN TIMESTAMPDIFF(YEAR, fecha_nacimiento, CURDATE()) BETWEEN 11 AND 17 THEN 1 ELSE 0 END) as r11_17,
@@ -40,13 +38,13 @@ class GraficasController extends Controller
 
         // Usuarios por año de nacimiento
 
-    // Usuarios por año de nacimiento (SQL directo)
-    $porAnio = collect(DB::select('SELECT YEAR(fecha_nacimiento) as anio, COUNT(*) as total FROM usuarios GROUP BY anio ORDER BY anio'));
-    $porAnio = $porAnio->pluck('total', 'anio');
+        // Usuarios por año de nacimiento (SQL directo)
+        $porAnio = collect(DB::select('SELECT YEAR(fecha_nacimiento) as anio, COUNT(*) as total FROM usuarios GROUP BY anio ORDER BY anio'));
+        $porAnio = $porAnio->pluck('total', 'anio');
 
-    // Usuarios registrados por mes (SQL directo)
-    $porMes = collect(DB::select('SELECT DATE_FORMAT(created_at, "%Y-%m") as mes, COUNT(*) as total FROM usuarios GROUP BY mes ORDER BY mes'));
-    $porMes = $porMes->pluck('total', 'mes');
+        // Usuarios registrados por mes (SQL directo)
+        $porMes = collect(DB::select('SELECT DATE_FORMAT(created_at, "%Y-%m") as mes, COUNT(*) as total FROM usuarios GROUP BY mes ORDER BY mes'));
+        $porMes = $porMes->pluck('total', 'mes');
 
         return view('usuarios.graficas', [
             'rangos' => $rangos,

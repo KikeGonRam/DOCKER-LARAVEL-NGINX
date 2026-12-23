@@ -1,131 +1,105 @@
-# Proyecto Laravel con Docker
+# Laravel con Docker y Nginx
 
-Este es un proyecto de desarrollo basado en Laravel con un entorno completamente dockerizado.
+[![CI](https://github.com/KikeGonRam/DOCKER-LARAVEL-NGINX/actions/workflows/ci.yml/badge.svg)](https://github.com/KikeGonRam/DOCKER-LARAVEL-NGINX/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/KikeGonRam/DOCKER-LARAVEL-NGINX/actions/workflows/codeql.yml/badge.svg)](https://github.com/KikeGonRam/DOCKER-LARAVEL-NGINX/actions/workflows/codeql.yml)
+![PHP](https://img.shields.io/badge/PHP-8.3-777BB4?logo=php&logoColor=white)
+![Laravel](https://img.shields.io/badge/Laravel-12-FF2D20?logo=laravel&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 
-## Descripción del Proyecto
+Entorno de desarrollo reproducible para una aplicacion Laravel: Nginx como servidor web, PHP-FPM para ejecutar la aplicacion y MariaDB como base de datos, todo orquestado con Docker Compose. La aplicacion incluida es un CRUD de usuarios con fotografia, buscador, paginacion y una pantalla de graficas.
 
-Este proyecto utiliza Docker para crear un entorno de desarrollo local consistente y reproducible para una aplicación Laravel. Incluye contenedores para Nginx, PHP, y una base de datos, todos orquestados por Docker Compose.
+## Arquitectura
 
-## Estructura de Directorios
+```
+navegador --> nginx (:8080) --> php-fpm (:9000, Laravel) --> mariadb (:3306)
+```
 
-El proyecto está organizado de la siguiente manera:
+| Servicio  | Imagen / Dockerfile  | Funcion                                          |
+|-----------|----------------------|--------------------------------------------------|
+| `nginx`   | `nginx:1.27-alpine`  | Sirve `laravel/public` y reenvia PHP a `php:9000` |
+| `php`     | `Dockerfile` (PHP 8.3-FPM) | Ejecuta Laravel; trae Composer, GD y `pdo_mysql` |
+| `mariadb` | `mariadb:11.3`       | Base de datos, con healthcheck y volumen propio  |
+
+El servicio `php` espera a que MariaDB este sano antes de arrancar y recibe la conexion a la base por variables de entorno (`DB_HOST=mariadb`, etc.), asi que no hace falta editar `laravel/.env` para usar Docker.
+
+## Estructura
 
 ```
 .
-├── docker-compose.yml      # Archivo de orquestación de Docker.
-├── Dockerfile              # Dockerfile para construir la imagen de la aplicación.
-├── nginx.conf              # Archivo de configuración de Nginx.
-├── laravel/                # Directorio raíz de la aplicación Laravel.
-│   ├── app/                # Contiene el núcleo de la aplicación.
-│   ├── bootstrap/          # Scripts de arranque de la aplicación.
-│   ├── config/             # Archivos de configuración de la aplicación.
-│   ├── database/           # Migraciones y seeders de la base de datos.
-│   ├── public/             # Punto de entrada de la aplicación (index.php).
-│   ├── resources/          # Vistas, assets (CSS, JS) y archivos de idioma.
-│   ├── routes/             # Definición de las rutas de la aplicación.
-│   ├── storage/            # Archivos de caché, logs y subidas.
-│   ├── tests/              # Pruebas de la aplicación.
-│   └── vendor/             # Dependencias de Composer.
-└── nginx/
-    └── nginx.conf          # Configuración del servidor web Nginx.
+├── docker-compose.yml     # Nginx + PHP-FPM + MariaDB
+├── Dockerfile             # Imagen PHP con extensiones y Composer
+├── nginx/nginx.conf       # Virtual host que apunta a laravel/public
+└── laravel/               # Aplicacion Laravel 12
+    ├── app/Http/Controllers/UsuarioController.php   # CRUD con validacion y fotos
+    ├── app/Http/Controllers/GraficasController.php  # Estadisticas por edad, anio y mes
+    ├── app/Models/Usuario.php                       # edad_completa y foto_url
+    ├── database/seeders/UsuarioSeeder.php           # 10 000 usuarios de prueba
+    └── tests/                                       # PHPUnit (SQLite en memoria)
 ```
 
-## Cómo Empezar
+## Puesta en marcha
 
-Sigue estos pasos para poner en marcha el entorno de desarrollo.
-
-### Prerrequisitos
-
-Asegúrate de tener instalados los siguientes programas:
-
-*   [Docker](https://www.docker.com/get-started)
-*   [Docker Compose](https://docs.docker.com/compose/install/)
-
-### Instalación
-
-1.  **Clona el repositorio:**
-
-    ```bash
-    git clone <URL-DEL-REPOSITORIO>
-    cd <NOMBRE-DEL-DIRECTORIO>
-    ```
-
-2.  **Configura el archivo de entorno de Laravel:**
-
-    Dentro del directorio `laravel/`, copia el archivo `.env.example` a `.env`.
-
-    ```bash
-    cp laravel/.env.example laravel/.env
-    ```
-
-    Abre `laravel/.env` y configura las variables de la base de datos para que coincidan con los servicios definidos en `docker-compose.yml`. Por ejemplo:
-
-    ```
-    DB_CONNECTION=mysql
-    DB_HOST=db          # Nombre del servicio de la base de datos en docker-compose.yml
-    DB_PORT=3306
-    DB_DATABASE=laravel
-    DB_USERNAME=root
-    DB_PASSWORD=rootpassword
-    ```
-
-3.  **Construye y levanta los contenedores de Docker:**
-
-    Desde el directorio raíz del proyecto, ejecuta:
-
-    ```bash
-    docker-compose up -d --build
-    ```
-
-4.  **Instala las dependencias de Composer:**
-
-    Una vez que los contenedores estén en ejecución, entra al contenedor de la aplicación para instalar las dependencias de PHP.
-
-    ```bash
-    docker-compose exec app composer install
-    ```
-
-5.  **Genera la clave de la aplicación:**
-
-    ```bash
-    docker-compose exec app php artisan key:generate
-    ```
-
-6.  **Ejecuta las migraciones de la base de datos:**
-
-    ```bash
-    docker-compose exec app php artisan migrate
-    ```
-
-## Uso
-
-Una vez completada la instalación, la aplicación Laravel estará disponible en tu navegador en [http://localhost](http://localhost) (o en el puerto que hayas configurado en `docker-compose.yml`).
-
-### Comandos Útiles de Artisan
-
-Puedes ejecutar cualquier comando de `artisan` a través de Docker Compose:
+Requisitos: Docker y Docker Compose.
 
 ```bash
-# Ver la lista de rutas
-docker-compose exec app php artisan route:list
+git clone https://github.com/KikeGonRam/DOCKER-LARAVEL-NGINX.git
+cd DOCKER-LARAVEL-NGINX
 
-# Ejecutar los seeders de la base de datos
-docker-compose exec app php artisan db:seed
+# 1. Levantar los contenedores
+docker compose up -d --build
 
-# Entrar a Tinker
-docker-compose exec app php artisan tinker
+# 2. Instalar dependencias y preparar Laravel
+docker compose exec php composer install
+docker compose exec php cp .env.example .env
+docker compose exec php php artisan key:generate
+docker compose exec php php artisan migrate --seed
+docker compose exec php php artisan storage:link
 ```
 
-## Ejecución de Pruebas
+La aplicacion queda en <http://localhost:8080>.
 
-Para ejecutar el conjunto de pruebas de PHPUnit, utiliza el siguiente comando:
+| Ruta                 | Contenido                                   |
+|----------------------|---------------------------------------------|
+| `/usuarios`          | Listado con buscador y paginacion de 5      |
+| `/usuarios/create`   | Alta de usuario con fotografia opcional     |
+| `/usuarios/graficas` | Usuarios por rango de edad, anio y mes      |
+
+El sembrado crea 10 000 usuarios ficticios (Faker en espanol), util para probar el rendimiento del listado y de las graficas.
+
+## Pruebas
+
+Las pruebas usan SQLite en memoria, por lo que no necesitan la base de datos de Docker:
 
 ```bash
-docker-compose exec app php artisan test
+docker compose exec php php artisan test
 ```
 
-## Construido Con
+Cubren el CRUD completo (listado, busqueda, alta, validacion, subida y borrado de fotos, rechazo de archivos que no son imagen) y los accesores del modelo. La pantalla de graficas usa SQL propio de MariaDB (`TIMESTAMPDIFF`, `DATE_FORMAT`), por eso se verifica a mano dentro del entorno Docker y no en la suite.
 
-*   [Laravel](https://laravel.com/) - El framework de PHP.
-*   [Docker](https://www.docker.com/) - Plataforma de contenedores.
-*   [Nginx](https://www.nginx.com/) - Servidor web.
+Estilo de codigo con Laravel Pint:
+
+```bash
+docker compose exec php vendor/bin/pint --test
+```
+
+## Integracion continua
+
+El workflow [`ci.yml`](.github/workflows/ci.yml) se ejecuta en cada push y pull request a `main`:
+
+1. Instala dependencias con Composer, prepara el entorno y revisa el estilo con Pint.
+2. Ejecuta la suite de PHPUnit.
+3. Audita las dependencias con `composer audit`.
+4. Valida `docker-compose.yml` y construye la imagen PHP.
+
+Ademas, [CodeQL](.github/workflows/codeql.yml) analiza el codigo y Dependabot mantiene al dia Composer, la imagen base y las Actions.
+
+## Notas de seguridad
+
+- Las credenciales de `docker-compose.yml` (`root`, `secret`) son solo para desarrollo local; no uses este compose tal cual en produccion.
+- El puerto de MariaDB no se publica fuera de la red de Docker.
+- `laravel/.env` esta ignorado por git; el repositorio solo trae `.env.example`.
+- Las fotografias se validan como imagen (maximo 2 MB) antes de guardarse en `storage/app/public`.
+
+## Licencia
+
+Laravel se distribuye bajo licencia MIT; ver `laravel/composer.json`.
