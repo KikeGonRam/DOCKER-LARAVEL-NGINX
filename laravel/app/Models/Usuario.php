@@ -5,6 +5,15 @@ namespace App\Models;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @property string $nombre
+ * @property string $apellido_paterno
+ * @property string $apellido_materno
+ * @property string $fecha_nacimiento año-mes-día
+ * @property ?string $foto ruta en el disco público
+ * @property-read string $edad_completa
+ * @property-read string $foto_url
+ */
 class Usuario extends Model
 {
     protected $fillable = [
@@ -15,27 +24,19 @@ class Usuario extends Model
         'foto',
     ];
 
-    public function getEdadCompletaAttribute()
+    public function getEdadCompletaAttribute(): string
     {
-        $fecha = Carbon::parse($this->fecha_nacimiento);
-        $ahora = Carbon::now();
-        $diff = $fecha->diff($ahora);
+        $edad = Carbon::parse($this->fecha_nacimiento)->diff(Carbon::now());
 
-        return $diff->y.' años, '.$diff->m.' meses, '.$diff->d.' días';
+        return "{$edad->y} años, {$edad->m} meses, {$edad->d} días";
     }
 
-    public function getFotoUrlAttribute()
+    public function getFotoUrlAttribute(): string
     {
-        if (! $this->foto) {
-            return asset('images/default-user.png');
-        }
-        if (str_starts_with($this->foto, 'fotos/')) {
-            return asset('storage/'.$this->foto);
-        }
-        if (str_starts_with($this->foto, 'images/')) {
-            return asset($this->foto);
-        }
-
-        return asset('images/default-user.png');
+        return match (true) {
+            str_starts_with((string) $this->foto, 'fotos/') => asset('storage/'.$this->foto),
+            str_starts_with((string) $this->foto, 'images/') => asset($this->foto),
+            default => asset('images/default-user.png'),
+        };
     }
 }

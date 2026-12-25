@@ -27,20 +27,22 @@ jobs:
           coverage: none
 
       - name: Instalar dependencias
-        run: composer install --no-interaction --no-progress --prefer-dist
+        run: |
+          composer validate --strict
+          composer install --no-interaction --no-progress --prefer-dist
 
       - name: Preparar entorno
         run: |
           cp .env.example .env
           php artisan key:generate
 
-      - name: Estilo de codigo (Pint)
-        run: vendor/bin/pint --test
+      - name: Estilo de código (Pint)
+        run: composer lint
 
       - name: Pruebas
-        run: php artisan test
+        run: composer test
 
-      - name: Auditoria de dependencias
+      - name: Auditoría de dependencias
         run: composer audit
 
   docker:
@@ -49,8 +51,21 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Validar docker-compose.yml
-        run: docker compose config --quiet
+      - name: Levantar Nginx, PHP y MariaDB
+        run: docker compose up -d --build --wait
 
-      - name: Construir imagen PHP
-        run: docker compose build php
+      - name: Preparar Laravel como indica el README
+        run: |
+          docker compose exec -T php composer install --no-interaction --no-progress
+          docker compose exec -T php cp .env.example .env
+          docker compose exec -T php php artisan key:generate
+          docker compose exec -T php php artisan migrate --seed --force
+          docker compose exec -T php php artisan storage:link
+          docker compose exec -T php chown -R www-data storage bootstrap/cache
+
+      - name: Recorrido a través de Nginx y MariaDB
+        run: bash docker/recorrido.sh
+
+      - name: Registros si algo falla
+        if: failure()
+        run: docker compose logs --tail 80
