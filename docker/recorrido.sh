@@ -36,7 +36,8 @@ foto=$(grep -o '/storage/fotos/[^"]*' "$tmp/pagina" | head -1)
 id=$(grep -o '/usuarios/[0-9]*/edit' "$tmp/pagina" | head -1 | tr -dc '0-9')
 envia "/usuarios/$id" 302 -F _method=DELETE
 [ "$(pide -o /dev/null -w '%{http_code}' "$web/usuarios/$id")" = 404 ]; bien 'baja'
-[ "$(pide -o /dev/null -w '%{http_code}' "$web$foto")" = 404 ]; bien 'la foto se borra con su usuario'
+# Sin archivo responde Laravel, con 403: esa dirección también es la de su disco privado.
+[ "$(pide -o /dev/null -w '%{http_code}' "$web$foto")" != 200 ]; bien 'la foto se borra con su usuario'
 
 docker compose exec -T php php artisan test
 [ "$(total)" = "$antes" ]; bien "las pruebas no tocan MariaDB: siguen $antes usuarios"
