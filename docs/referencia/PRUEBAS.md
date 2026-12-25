@@ -26,11 +26,24 @@ Para un solo nivel: `docker compose exec php php artisan test --testsuite=SIT`.
 
 ## Evidencia
 
-Ejecución local del 24 de diciembre de 2026:
+Última ejecución en GitHub Actions, 24 de diciembre de 2026:
 
 ```text
-Tests:    20 passed (59 assertions)
+Estilo y pruebas (PHP)
+  Tests:    20 passed (59 assertions)
+Docker Compose
+  bien: portada
+  bien: listado con datos de MariaDB
+  bien: gráficas con las consultas en MariaDB
+  bien: alta con una foto de 1,9 MB
+  bien: Nginx sirve la foto
+  bien: baja
+  bien: la foto se borra con su usuario
+  Tests:    20 passed (59 assertions)
+  bien: las pruebas no tocan MariaDB: siguen 10000 usuarios
 ```
+
+El [historial](https://github.com/KikeGonRam/DOCKER-LARAVEL-NGINX/actions/workflows/ci.yml) guarda cada ejecución.
 
 
 ## Qué no se comprueba
