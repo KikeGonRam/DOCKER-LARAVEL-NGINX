@@ -1,6 +1,6 @@
 # Imagen PHP-FPM para la aplicación Laravel.
 # El código se monta como volumen desde docker-compose.yml, por eso no se copia aquí.
-FROM php:8.3-fpm
+FROM php:8.6-fpm
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libpng-dev libjpeg-dev libfreetype6-dev zip git unzip \
