@@ -15,7 +15,7 @@ services:
       - php
 
   mariadb:
-    image: mariadb:11.3
+    image: mariadb:13.1
     container_name: laravel_mariadb
     restart: unless-stopped
     environment:
