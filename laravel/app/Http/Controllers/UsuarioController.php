@@ -2,114 +2,64 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Usuario\UsuarioRequest;
 use App\Models\Usuario;
+use App\Services\Usuario\UsuarioService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
 
 class UsuarioController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index(Request $request)
+    public function __construct(private readonly UsuarioService $usuarios) {}
+
+    public function index(Request $request): View
     {
-        $query = Usuario::query();
+        $busqueda = $request->query('search');
 
-        if ($request->filled('search')) {
-            $search = $request->input('search');
-            $query->where(function ($q) use ($search) {
-                $q->where('nombre', 'like', "%{$search}%")
-                    ->orWhere('apellido_paterno', 'like', "%{$search}%")
-                    ->orWhere('apellido_materno', 'like', "%{$search}%");
-            });
-        }
-
-        $usuarios = $query->orderBy('created_at', 'desc')->paginate(5);
-        $usuarios->appends($request->only('search'));
-
-        return view('usuarios.index', compact('usuarios'));
-    }
-
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        return view('usuarios.create');
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
-    {
-        $request->validate([
-            'nombre' => 'required',
-            'apellido_paterno' => 'required',
-            'apellido_materno' => 'required',
-            'fecha_nacimiento' => 'required|date',
-            'foto' => 'nullable|image|max:2048',
+        return view('usuarios.index', [
+            'usuarios' => $this->usuarios->pagina(is_string($busqueda) ? $busqueda : ''),
         ]);
-
-        $data = $request->all();
-        if ($request->hasFile('foto')) {
-            $data['foto'] = $request->file('foto')->store('fotos', 'public');
-        } else {
-            $data['foto'] = null; // Se usará la imagen por defecto en el modelo
-        }
-        Usuario::create($data);
-
-        return redirect()->route('usuarios.index')->with('success', 'Usuario creado correctamente');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Usuario $usuario)
+    public function create(): View
+    {
+        return view('usuarios.form', ['usuario' => new Usuario]);
+    }
+
+    public function store(UsuarioRequest $request): RedirectResponse
+    {
+        $this->usuarios->crear($request->validated());
+
+        return $this->volver('Usuario creado correctamente');
+    }
+
+    public function show(Usuario $usuario): View
     {
         return view('usuarios.show', compact('usuario'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Usuario $usuario)
+    public function edit(Usuario $usuario): View
     {
-        return view('usuarios.edit', compact('usuario'));
+        return view('usuarios.form', compact('usuario'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Usuario $usuario)
+    public function update(UsuarioRequest $request, Usuario $usuario): RedirectResponse
     {
-        $request->validate([
-            'nombre' => 'required',
-            'apellido_paterno' => 'required',
-            'apellido_materno' => 'required',
-            'fecha_nacimiento' => 'required|date',
-            'foto' => 'nullable|image|max:2048',
-        ]);
+        $this->usuarios->actualizar($usuario, $request->validated());
 
-        $data = $request->all();
-        if ($request->hasFile('foto')) {
-            $data['foto'] = $request->file('foto')->store('fotos', 'public');
-        }
-        $usuario->update($data);
-
-        return redirect()->route('usuarios.index')->with('success', 'Usuario actualizado correctamente');
+        return $this->volver('Usuario actualizado correctamente');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Usuario $usuario)
+    public function destroy(Usuario $usuario): RedirectResponse
     {
-        if ($usuario->foto) {
-            Storage::disk('public')->delete($usuario->foto);
-        }
-        $usuario->delete();
+        $this->usuarios->eliminar($usuario);
 
-        return redirect()->route('usuarios.index')->with('success', 'Usuario eliminado correctamente');
+        return $this->volver('Usuario eliminado correctamente');
+    }
+
+    private function volver(string $mensaje): RedirectResponse
+    {
+        return to_route('usuarios.index')->with('success', $mensaje);
     }
 }

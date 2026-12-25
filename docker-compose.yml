@@ -7,7 +7,7 @@ services:
     ports:
       - "8080:80"
     volumes:
-      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
       - ./laravel:/var/www/html:ro
     networks:
       - laravel_net
@@ -35,8 +35,7 @@ services:
 
   php:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ./docker/php
     container_name: laravel_php
     environment:
       DB_CONNECTION: mysql
